@@ -1,12 +1,38 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import Navigation from "@/components/Navigation";
+import HeroSection from "@/components/HeroSection";
+import ParticipantForm from "@/components/ParticipantForm";
+import AdminPanel from "@/components/AdminPanel";
+import Footer from "@/components/Footer";
 
 const Index = () => {
+  const [activeSection, setActiveSection] = useState<'home' | 'participate' | 'admin'>('home');
+
+  const renderSection = () => {
+    switch (activeSection) {
+      case 'home':
+        return <HeroSection />;
+      case 'participate':
+        return <ParticipantForm />;
+      case 'admin':
+        return <AdminPanel />;
+      default:
+        return <HeroSection />;
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <Navigation 
+        activeSection={activeSection} 
+        onSectionChange={setActiveSection} 
+      />
+      
+      <main>
+        {renderSection()}
+      </main>
+      
+      <Footer />
     </div>
   );
 };
