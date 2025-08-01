@@ -14,16 +14,177 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      assignments: {
+        Row: {
+          created_at: string
+          draw_id: string
+          giver_id: string
+          id: string
+          notification_sent: boolean
+          receiver_id: string
+        }
+        Insert: {
+          created_at?: string
+          draw_id: string
+          giver_id: string
+          id?: string
+          notification_sent?: boolean
+          receiver_id: string
+        }
+        Update: {
+          created_at?: string
+          draw_id?: string
+          giver_id?: string
+          id?: string
+          notification_sent?: boolean
+          receiver_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_draw_id_fkey"
+            columns: ["draw_id"]
+            isOneToOne: false
+            referencedRelation: "draws"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_giver_id_fkey"
+            columns: ["giver_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      draws: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          draw_completed: boolean
+          draw_date: string | null
+          id: string
+          is_active: boolean
+          registration_deadline: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          draw_completed?: boolean
+          draw_date?: string | null
+          id?: string
+          is_active?: boolean
+          registration_deadline: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          draw_completed?: boolean
+          draw_date?: string | null
+          id?: string
+          is_active?: boolean
+          registration_deadline?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      participants: {
+        Row: {
+          draw_id: string
+          email: string
+          id: string
+          name: string
+          preferences: string | null
+          registered_at: string
+          user_id: string | null
+        }
+        Insert: {
+          draw_id: string
+          email: string
+          id?: string
+          name: string
+          preferences?: string | null
+          registered_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          draw_id?: string
+          email?: string
+          id?: string
+          name?: string
+          preferences?: string | null
+          registered_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participants_draw_id_fkey"
+            columns: ["draw_id"]
+            isOneToOne: false
+            referencedRelation: "draws"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _user_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +311,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
