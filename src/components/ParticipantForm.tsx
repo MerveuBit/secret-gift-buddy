@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, User, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { Gift, Users } from "lucide-react";
 
 const ParticipantForm = () => {
   const [formData, setFormData] = useState({
@@ -13,139 +15,163 @@ const ParticipantForm = () => {
     email: "",
     preferences: ""
   });
+  const [activeDraw, setActiveDraw] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [isRegistered, setIsRegistered] = useState(false);
+  
   const { toast } = useToast();
+  const { user } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetchActiveDraw();
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        name: user.user_metadata?.full_name || '',
+        email: user.email || ''
+      }));
+    }
+  }, [user]);
+
+  const fetchActiveDraw = async () => {
+    try {
+      const { data: draws, error } = await supabase
+        .from('draws')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+      
+      if (draws && draws.length > 0) {
+        setActiveDraw(draws[0]);
+        
+        if (user) {
+          const { data: participant } = await supabase
+            .from('participants')
+            .select('*')
+            .eq('draw_id', draws[0].id)
+            .eq('user_id', user.id)
+            .single();
+          
+          setIsRegistered(!!participant);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching active draw:', error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validation simple
-    if (!formData.name || !formData.email) {
+    if (!formData.name || !formData.email || !activeDraw) {
       toast({
         title: "Erreur",
         description: "Veuillez remplir tous les champs obligatoires.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
-    // Simulation d'inscription réussie
-    toast({
-      title: "Inscription réussie ! 🎉",
-      description: "Vous recevrez un email lorsque le tirage sera effectué.",
-    });
+    setLoading(true);
 
-    // Reset form
-    setFormData({ name: "", email: "", preferences: "" });
+    try {
+      const { error } = await supabase
+        .from('participants')
+        .insert({
+          draw_id: activeDraw.id,
+          user_id: user?.id || null,
+          name: formData.name,
+          email: formData.email,
+          preferences: formData.preferences
+        });
+
+      if (error) throw error;
+      
+      toast({
+        title: "Inscription réussie !",
+        description: "Vous avez été inscrit(e) avec succès à l'échange de cadeaux.",
+      });
+      
+      setIsRegistered(true);
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Une erreur s'est produite lors de l'inscription.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  return (
-    <section className="py-16 px-6">
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-hero bg-clip-text text-transparent">
-            Rejoignez l'échange
-          </h2>
-          <p className="text-muted-foreground">
-            Inscrivez-vous pour participer au tirage au sort des cadeaux
-          </p>
+  if (!activeDraw) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 py-12">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <Card>
+            <CardContent className="pt-6">
+              <p className="text-lg text-muted-foreground">
+                Aucun échange de cadeaux actif pour le moment.
+              </p>
+            </CardContent>
+          </Card>
         </div>
+      </div>
+    );
+  }
 
-        <Card className="shadow-card bg-gradient-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
-              Informations du participant
-            </CardTitle>
-            <CardDescription>
-              Remplissez vos informations pour participer à l'échange de cadeaux
-            </CardDescription>
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 py-12">
+      <div className="max-w-4xl mx-auto px-6">
+        <Card>
+          <CardHeader className="text-center">
+            <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+              <Gift className="w-8 h-8 text-primary" />
+            </div>
+            <CardTitle className="text-3xl">{activeDraw.title}</CardTitle>
+            <CardDescription>{activeDraw.description}</CardDescription>
           </CardHeader>
           
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium flex items-center gap-2">
-                  <User className="w-4 h-4" />
-                  Nom complet *
-                </Label>
-                <Input
-                  id="name"
-                  name="name"
-                  type="text"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="Votre nom et prénom"
-                  required
-                  className="transition-all duration-300 focus:ring-2 focus:ring-primary/20"
-                />
+            {isRegistered ? (
+              <div className="text-center space-y-4">
+                <Users className="w-16 h-16 mx-auto text-green-600" />
+                <h3 className="text-xl font-semibold text-green-600">Vous êtes déjà inscrit(e) !</h3>
+                <p className="text-muted-foreground">Nous vous informerons par email une fois le tirage effectué.</p>
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
-                  Email *
-                </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="votre.email@exemple.com"
-                  required
-                  className="transition-all duration-300 focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="preferences" className="text-sm font-medium flex items-center gap-2">
-                  <Heart className="w-4 h-4" />
-                  Préférences de cadeaux (optionnel)
-                </Label>
-                <Textarea
-                  id="preferences"
-                  name="preferences"
-                  value={formData.preferences}
-                  onChange={handleChange}
-                  placeholder="Ex: J'aime la lecture, la musique, le sport... Ou mes couleurs préférées sont..."
-                  rows={4}
-                  className="transition-all duration-300 focus:ring-2 focus:ring-primary/20"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Ces informations aideront votre ami(e) inconnu(e) à choisir un cadeau qui vous plaira
-                </p>
-              </div>
-
-              <Button type="submit" variant="festive" className="w-full" size="lg">
-                S'inscrire à l'échange
-              </Button>
-            </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="name">Nom complet *</Label>
+                    <Input id="name" name="name" value={formData.name} onChange={handleChange} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email *</Label>
+                    <Input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="preferences">Préférences</Label>
+                  <Textarea id="preferences" name="preferences" value={formData.preferences} onChange={handleChange} rows={4} />
+                </div>
+                <Button type="submit" disabled={loading} className="w-full">
+                  {loading ? "Inscription..." : "Participer à l'échange"}
+                </Button>
+              </form>
+            )}
           </CardContent>
         </Card>
-
-        <div className="mt-8 p-6 bg-accent/10 rounded-lg border border-accent/20">
-          <h3 className="font-semibold text-accent-foreground mb-2 flex items-center gap-2">
-            <Heart className="w-5 h-5 text-accent" />
-            Comment ça marche ?
-          </h3>
-          <ul className="text-sm text-muted-foreground space-y-1">
-            <li>• Inscrivez-vous avec vos informations</li>
-            <li>• Attendez que l'organisateur lance le tirage</li>
-            <li>• Recevez par email le nom de votre ami(e) inconnu(e)</li>
-            <li>• Préparez un cadeau selon ses préférences</li>
-            <li>• Échangez les cadeaux lors de la remise !</li>
-          </ul>
-        </div>
       </div>
-    </section>
+    </div>
   );
 };
 

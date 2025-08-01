@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Gift, Users, Settings, Menu, X } from "lucide-react";
+import { Gift, Users, Settings, Menu, X, LogOut, User } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
 interface NavigationProps {
   activeSection: 'home' | 'participate' | 'admin';
@@ -9,11 +11,30 @@ interface NavigationProps {
 
 const Navigation = ({ activeSection, onSectionChange }: NavigationProps) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, signOut, isAdmin } = useAuth();
+  const navigate = useNavigate();
+
+  const handleNavClick = (section: 'home' | 'participate' | 'admin') => {
+    if (section === 'admin' && !user) {
+      navigate('/auth');
+      return;
+    }
+    if (section === 'admin' && !isAdmin) {
+      return; // Don't allow non-admin users to access admin
+    }
+    onSectionChange(section);
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    onSectionChange('home');
+  };
 
   const navigationItems = [
     { id: 'home' as const, label: 'Accueil', icon: Gift },
     { id: 'participate' as const, label: 'Participer', icon: Users },
-    { id: 'admin' as const, label: 'Admin', icon: Settings },
+    ...(isAdmin ? [{ id: 'admin' as const, label: 'Admin', icon: Settings }] : []),
   ];
 
   const toggleMobileMenu = () => {
@@ -44,7 +65,7 @@ const Navigation = ({ activeSection, onSectionChange }: NavigationProps) => {
                 <Button
                   key={item.id}
                   variant={isActive ? "default" : "ghost"}
-                  onClick={() => onSectionChange(item.id)}
+                  onClick={() => handleNavClick(item.id)}
                   className={`flex items-center gap-2 ${
                     isActive ? "bg-gradient-primary text-primary-foreground shadow-festive" : ""
                   }`}
@@ -54,6 +75,26 @@ const Navigation = ({ activeSection, onSectionChange }: NavigationProps) => {
                 </Button>
               );
             })}
+            
+            {/* Auth buttons */}
+            <div className="flex items-center gap-2 ml-4">
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground hidden lg:inline">
+                    {user.email}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Déconnexion
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => navigate('/auth')}>
+                  <User className="h-4 w-4 mr-2" />
+                  Connexion
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Mobile Menu Button */}
@@ -79,10 +120,7 @@ const Navigation = ({ activeSection, onSectionChange }: NavigationProps) => {
                   <Button
                     key={item.id}
                     variant={isActive ? "default" : "ghost"}
-                    onClick={() => {
-                      onSectionChange(item.id);
-                      setIsMobileMenuOpen(false);
-                    }}
+                    onClick={() => handleNavClick(item.id)}
                     className={`justify-start gap-2 ${
                       isActive ? "bg-gradient-primary text-primary-foreground shadow-festive" : ""
                     }`}
@@ -92,6 +130,33 @@ const Navigation = ({ activeSection, onSectionChange }: NavigationProps) => {
                   </Button>
                 );
               })}
+              
+              <div className="border-t pt-4 mt-4">
+                {user ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground px-3">
+                      {user.email}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-muted-foreground"
+                      onClick={handleSignOut}
+                    >
+                      <LogOut className="h-4 w-4 mr-2" />
+                      Déconnexion
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => navigate('/auth')}
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    Connexion
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         )}
