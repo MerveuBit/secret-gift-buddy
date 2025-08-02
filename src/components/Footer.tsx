@@ -55,7 +55,7 @@ const Footer = () => {
 
         <div className="mt-8 pt-8 border-t border-border/40 text-center">
           <p className="text-xs text-muted-foreground">
-            © 2024 Ami(e) Inconnu(e). Application développée pour faciliter les échanges de cadeaux entre étudiants.
+            © 2025 Ami(e) Inconnu(e). Application développée pour faciliter les échanges de cadeaux entre étudiants.
           </p>
         </div>
       </div>

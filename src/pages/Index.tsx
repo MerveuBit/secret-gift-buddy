@@ -4,6 +4,8 @@ import HeroSection from "@/components/HeroSection";
 import ParticipantForm from "@/components/ParticipantForm";
 import AdminPanel from "@/components/AdminPanel";
 import Footer from "@/components/Footer";
+import EmailVerificationBanner from "@/components/EmailVerificationBanner";
+import MonAmiSecret from "@/components/MonAmiSecret";
 
 const Index = () => {
   const [activeSection, setActiveSection] = useState<'home' | 'participate' | 'admin'>('home');
@@ -13,7 +15,12 @@ const Index = () => {
       case 'home':
         return <HeroSection />;
       case 'participate':
-        return <ParticipantForm />;
+        return (
+          <>
+            <MonAmiSecret />
+            <ParticipantForm />
+          </>
+        );
       case 'admin':
         return <AdminPanel />;
       default:
@@ -29,6 +36,9 @@ const Index = () => {
       />
       
       <main>
+        <div className="max-w-6xl mx-auto px-6">
+          <EmailVerificationBanner />
+        </div>
         {renderSection()}
       </main>
       

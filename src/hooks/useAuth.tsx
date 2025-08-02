@@ -10,7 +10,9 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<{ error: any }>;
   isAdmin: boolean;
+  isEmailVerified: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -30,6 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
+          // Check email verification status
+          setIsEmailVerified(session.user.email_confirmed_at !== null);
+          
           // Check if user is admin
           setTimeout(async () => {
             try {
@@ -47,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }, 0);
         } else {
           setIsAdmin(false);
+          setIsEmailVerified(false);
         }
         
         setLoading(false);
@@ -78,15 +85,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (error) {
+      let errorMessage = error.message;
+      
+      // Provide more user-friendly error messages
+      if (error.message.includes('User already registered')) {
+        errorMessage = "Cette adresse email est déjà utilisée. Essayez de vous connecter.";
+      } else if (error.message.includes('Invalid email')) {
+        errorMessage = "Adresse email invalide.";
+      } else if (error.message.includes('Password should be at least')) {
+        errorMessage = "Le mot de passe doit contenir au moins 6 caractères.";
+      }
+      
       toast({
         title: "Erreur d'inscription",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } else {
       toast({
         title: "Inscription réussie",
-        description: "Vérifiez votre email pour confirmer votre compte"
+        description: "Un email de vérification a été envoyé à votre adresse. Vérifiez votre boîte de réception et cliquez sur le lien pour activer votre compte.",
+        duration: 8000
       });
     }
 
@@ -100,9 +119,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (error) {
+      let errorMessage = error.message;
+      
+      // Provide more user-friendly error messages
+      if (error.message.includes('Invalid login credentials')) {
+        errorMessage = "Email ou mot de passe incorrect.";
+      } else if (error.message.includes('Email not confirmed')) {
+        errorMessage = "Veuillez vérifier votre email et cliquer sur le lien de confirmation avant de vous connecter.";
+      } else if (error.message.includes('Too many requests')) {
+        errorMessage = "Trop de tentatives de connexion. Veuillez réessayer dans quelques minutes.";
+      }
+      
       toast({
         title: "Erreur de connexion",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } else {
@@ -131,6 +161,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth?mode=reset-password`,
+    });
+
+    if (error) {
+      toast({
+        title: "Erreur",
+        description: error.message,
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Email envoyé",
+        description: "Un lien de réinitialisation a été envoyé à votre adresse email."
+      });
+    }
+
+    return { error };
+  };
+
   const value = {
     user,
     session,
@@ -138,7 +189,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signIn,
     signOut,
-    isAdmin
+    resetPassword,
+    isAdmin,
+    isEmailVerified
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
