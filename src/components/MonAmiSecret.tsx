@@ -26,28 +26,46 @@ const MonAmiSecret = () => {
       }
       try {
         setLoading(true);
-        // Chercher l'attribution où giver_id = user.id
+        
+        // D'abord récupérer le participant ID basé sur le user ID
+        const { data: participant, error: participantError } = await supabase
+          .from('participants')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+          
+        if (participantError || !participant) {
+          setError("Vous n'êtes pas inscrit au tirage actuel.");
+          setLoading(false);
+          return;
+        }
+        
+        // Chercher l'attribution où giver_id = participant.id
         const { data: assignment, error: assignmentError } = await supabase
           .from('assignments')
           .select('receiver_id')
-          .eq('giver_id', user.id)
+          .eq('giver_id', participant.id)
           .single();
+          
         if (assignmentError || !assignment) {
           setError("Aucune attribution trouvée. Le tirage n'a peut-être pas encore eu lieu.");
           setLoading(false);
           return;
         }
+        
         // Chercher les infos du receiver
         const { data: receiverData, error: receiverError } = await supabase
           .from('participants')
           .select('id, name, email, preferences')
           .eq('id', assignment.receiver_id)
           .single();
+          
         if (receiverError || !receiverData) {
           setError("Impossible de récupérer les informations de votre ami secret.");
           setLoading(false);
           return;
         }
+        
         setReceiver(receiverData);
       } catch (e) {
         setError("Erreur lors du chargement de votre ami secret.");
