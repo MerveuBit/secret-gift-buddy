@@ -159,10 +159,10 @@ const ParticipantForm = () => {
                     <Input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required />
                   </div>
                 </div>
-                <div>
+                {/* <div>
                   <Label htmlFor="preferences">Préférences</Label>
                   <Textarea id="preferences" name="preferences" value={formData.preferences} onChange={handleChange} rows={4} />
-                </div>
+                </div> */}
                 <Button type="submit" disabled={loading} className="w-full">
                   {loading ? "Inscription..." : "Participer à l'échange"}
                 </Button>
