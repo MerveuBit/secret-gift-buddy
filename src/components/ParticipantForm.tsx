@@ -141,7 +141,13 @@ const ParticipantForm = () => {
           </CardHeader>
           
           <CardContent>
-            {isRegistered ? (
+            {!user ? (
+              <div className="text-center space-y-4">
+                <Users className="w-16 h-16 mx-auto text-muted-foreground" />
+                <h3 className="text-xl font-semibold">Connexion requise</h3>
+                <p className="text-muted-foreground">Vous devez être connecté pour participer à l'échange de cadeaux.</p>
+              </div>
+            ) : isRegistered ? (
               <div className="text-center space-y-4">
                 <Users className="w-16 h-16 mx-auto text-green-600" />
                 <h3 className="text-xl font-semibold text-green-600">Vous êtes déjà inscrit(e) !</h3>
