@@ -264,8 +264,9 @@ const AdminPanel = () => {
         ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
       ].join('\n');
 
-      // Créer et télécharger le fichier
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      // Créer et télécharger le fichier avec BOM pour Excel
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
