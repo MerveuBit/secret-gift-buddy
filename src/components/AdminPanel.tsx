@@ -101,13 +101,18 @@ const AdminPanel = () => {
     }
   };
 
-  // Fonction pour mélanger un tableau (algorithme Fisher-Yates)
+  // Fonction pour mélanger un tableau avec une randomisation renforcée
   const shuffleArray = <T,>(array: T[]): T[] => {
     const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    
+    // Utiliser plusieurs passes de mélange pour une meilleure randomisation
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
     }
+    
     return shuffled;
   };
 
